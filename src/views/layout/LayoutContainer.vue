@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {
   Management,
   Promotion,
@@ -7,22 +7,23 @@ import {
   Crop,
   EditPen,
   SwitchButton,
-  CaretBottom
+  CaretBottom,
 } from '@element-plus/icons-vue'
 import avatar from '@/assets/default.png'
 
 import { useUserStore } from '@/stores'
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import {  ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+
 const userStore = useUserStore()
 const router = useRouter()
-onMounted(() =>{
+onMounted(() => {
   userStore.getUser()
 })
 
-const handleCommand = async (key) => {
-  if(key === 'logout'){
+const handleCommand = async (key: string) => {
+  if (key === 'logout') {
    await ElMessageBox.confirm('确认要进行退出吗','温馨提示',{
       type:'warning',
       confirmButtonText:'确认',
@@ -32,8 +33,8 @@ const handleCommand = async (key) => {
     // 清除数据
     userStore.removeToken()
     userStore.setUser({})
-    router.push('login')
-  }else {
+    router.push('/login')
+  } else {
     // 跳转操作
     router.push(`/user/${key}`)
   }
@@ -41,7 +42,6 @@ const handleCommand = async (key) => {
 </script>
 
 <template>
-
   <!--
   el-menu 整个菜单组件
   ：default-active="$route.path"配置默认高亮菜单项
@@ -49,7 +49,7 @@ const handleCommand = async (key) => {
   -->
   <el-container class="layout-container">
     <el-aside width="200px">
-      <div class="el-aside__logo"></div>
+      <div class="el-aside__logo" />
       <el-menu
         active-text-color="#ffd04b"
         background-color="#232323"
@@ -89,10 +89,12 @@ const handleCommand = async (key) => {
     <el-container>
       <el-header>
         <div>
-          <strong>Hello{{userStore.user.nickname ||userStore.user.username  }} !</strong>
+          <strong>Hello{{ userStore.user.nickname ||userStore.user.username }} !</strong>
         </div>
-        <el-dropdown placement="bottom-end" @command="handleCommand">
-
+        <el-dropdown
+          placement="bottom-end"
+          @command="handleCommand"
+        >
           <span class="el-dropdown__box">
             <el-avatar :src="userStore.user.user_pic || avatar" />
             <el-icon><CaretBottom /></el-icon>
@@ -101,24 +103,36 @@ const handleCommand = async (key) => {
           <!-- 折叠下啦部分 -->
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="profile" :icon="User"
-                >基本资料</el-dropdown-item
+              <el-dropdown-item
+                command="profile"
+                :icon="User"
               >
-              <el-dropdown-item command="avatar" :icon="Crop"
-                >更换头像</el-dropdown-item
+                基本资料
+              </el-dropdown-item>
+              <el-dropdown-item
+                command="avatar"
+                :icon="Crop"
               >
-              <el-dropdown-item command="password" :icon="EditPen"
-                >重置密码</el-dropdown-item
+                更换头像
+              </el-dropdown-item>
+              <el-dropdown-item
+                command="password"
+                :icon="EditPen"
               >
-              <el-dropdown-item command="logout" :icon="SwitchButton"
-                >退出登录</el-dropdown-item
+                重置密码
+              </el-dropdown-item>
+              <el-dropdown-item
+                command="logout"
+                :icon="SwitchButton"
               >
+                退出登录
+              </el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
       </el-header>
       <el-main>
-        <router-view></router-view>
+        <router-view />
       </el-main>
       <el-footer>大事件 ©2026 Created by 帅华程序员</el-footer>
     </el-container>

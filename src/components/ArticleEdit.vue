@@ -1,116 +1,114 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import channelSelect from '@/views/article/components/ChannelSelect.vue'
-import  { Plus } from '@element-plus/icons-vue'
+import { Plus } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-import { artPublishService } from '@/api/article'
-import { ElMessage} from 'element-plus'
-import {artGetDetailService} from '@/api/article'
+import {
+  artPublishService,
+  artGetDetailService,
+  artEditService,
+  type ArticleRow,
+} from '@/api/article'
+import { ElMessage } from 'element-plus'
 import { baseURL } from '@/utils/request'
 import axios from 'axios'
-import { artEditService} from '@/api/article'
-const visibleDrawer = ref(false)
-// 默认数据：
-const defaultForm = {
-  title:'',//标题
-  cate_id:'',//分类id
-  content:'',//封面图片
-  cover_img:'',//内容
-  state:''//状态
+import type { UploadFile } from 'element-plus'
+
+interface ArticleForm {
+  id?: number
+  title: string
+  cate_id: string | number
+  content: string
+  cover_img: string | File | Blob
+  state: string
 }
-// 准备数据
-const formModel = ref({
- ...defaultForm
-})
 
-const editorRef = ref()
+const visibleDrawer = ref(false)
 
-const open = async(row) => {
+const defaultForm: ArticleForm = {
+  title: '',
+  cate_id: '',
+  content: '',
+  cover_img: '',
+  state: '',
+}
+
+const formModel = ref<ArticleForm>({ ...defaultForm })
+
+const editorRef = ref<{ setHTML: (html: string) => void } | null>(null)
+
+const open = async (row: Partial<ArticleRow>) => {
   visibleDrawer.value = true
 
-  if(row.id){
-    // console.log('编辑回显');
-const res = await artGetDetailService(row.id)
-// console.log(res.data)
-formModel.value = res.data.data
-// 图片需要单独处理
-imgUrl.value = baseURL+ formModel.value.cover_img
-// 注意：提交给后台，需要的数据格式是file对象格式
-// 需要将网络图片地址，转换成file对象，存储起来
- const file = await imageUrlToFileObject(imgUrl.value, formModel.value.cover_img)
- formModel.value.cover_img = file
-  }else {
-    formModel.value  = { ...defaultForm}
-    imgUrl.value =''
-      if(editorRef.value){
-      editorRef.value.setHTML('')
-    }
-    // console.log('添加');
+  if (row.id) {
+    const res = await artGetDetailService(row.id)
+    formModel.value = res.data.data as ArticleForm
+    imgUrl.value = baseURL + String(formModel.value.cover_img ?? '')
+    const file = await imageUrlToFileObject(
+      imgUrl.value,
+      String(formModel.value.cover_img ?? 'cover.jpg'),
+    )
+    if (file) formModel.value.cover_img = file
+  } else {
+    formModel.value = { ...defaultForm }
+    imgUrl.value = ''
+    editorRef.value?.setHTML('')
   }
-  console.log(row);
+  console.log(row)
 }
 
-async function imageUrlToFileObject(imageUrl,filename) {
+async function imageUrlToFileObject(
+  imageUrl: string,
+  filename: string,
+): Promise<File | null> {
   try {
-    // 使用Axios 下载图片数据
-    const response = await axios.get(imageUrl, {responseType:'arraybuffer'})
-
-    // 将下载的数据转换成Blob对象
-    const blob = new Blob([response.data], {
-      type:response.headers['content-type']
+    const response = await axios.get(imageUrl, { responseType: 'arraybuffer' })
+    const contentType = String(response.headers['content-type'] ?? 'image/jpeg')
+    const blob = new Blob([response.data as ArrayBuffer], {
+      type: contentType,
     })
-    const file = new File([blob],filename,{
-      type:response.headers['content-type']
-    })
-    return file
-  } catch(error){
-    console.error('Error converting image URL to File object:',error);
+    return new File([blob], filename, { type: contentType })
+  } catch (error) {
+    console.error('Error converting image URL to File object:', error)
     return null
-
   }
 }
 
 defineExpose({ open })
 
-
-// 图片上传相关逻辑
 const imgUrl = ref('')
-const onSelectFile = (uploadFile) =>{
-  console.log(uploadFile);
- imgUrl.value = URL.createObjectURL(uploadFile.raw)
 
- formModel.value.cover_img = uploadFile.raw
+const onSelectFile = (uploadFile: UploadFile) => {
+  if (!uploadFile.raw) return
+  console.log(uploadFile)
+  imgUrl.value = URL.createObjectURL(uploadFile.raw)
+  formModel.value.cover_img = uploadFile.raw
 }
 
-//提交
-const emit = defineEmits([])
-const onPublish = async(state) => {
-  // 将以发布还是草稿状态 存入formModdel \
+const emit = defineEmits<{
+  success: [type: 'add' | 'edit']
+}>()
 
+const onPublish = async (state: string) => {
   formModel.value.state = state
-// 注意：当前接口，需要的是 ForData对象
-//将普通对象 => 转换成 => formData
   const fd = new FormData()
-  for(let key in formModel.value ){
-    fd.append(key, formModel.value[key])
+  for (const key of Object.keys(formModel.value) as (keyof ArticleForm)[]) {
+    fd.append(key, formModel.value[key] as string | Blob)
   }
-  // 发请求
-  if (formModel.value.id){
-    // 编辑操作
-await artEditService(fd)
-ElMessage.success('修改成功')
+  if (formModel.value.id) {
+    await artEditService(fd)
+    ElMessage.success('修改成功')
     visibleDrawer.value = false
-     emit('success','edit')
-  }else {
+    emit('success', 'edit')
+  } else {
     await artPublishService(fd)
     ElMessage.success('添加成功')
     visibleDrawer.value = false
-    emit('success','add')
+    emit('success', 'add')
   }
 }
 </script>
-
 <template>
   <el-drawer
     v-model="visibleDrawer"
@@ -119,52 +117,88 @@ ElMessage.success('修改成功')
     size="50%"
   >
     <!-- 发表文章表单 -->
-    <el-form :model="formModel" ref="formRef" label-width="100px">
-      <el-form-item label="文章标题" prop="title">
-        <el-input v-model="formModel.title" placeholder="请输入标题"></el-input>
+    <el-form
+      ref="formRef"
+      :model="formModel"
+      label-width="100px"
+    >
+      <el-form-item
+        label="文章标题"
+        prop="title"
+      >
+        <el-input
+          v-model="formModel.title"
+          placeholder="请输入标题"
+        />
       </el-form-item>
-      <el-form-item label="文章分类" prop="cate_id">
+      <el-form-item
+        label="文章分类"
+        prop="cate_id"
+      >
         <channel-select
           v-model="formModel.cate_id"
           width="100%"
-        ></channel-select>
+        />
       </el-form-item>
-      <el-form-item label="文章封面" prop="cover_img">
+      <el-form-item
+        label="文章封面"
+        prop="cover_img"
+      >
         <!-- 此处需要关闭 element-plus 的自动上传，
          不需要配置 action 等参数只需要做前端的本地预览图片，
          无法再提交前上传图标
          语法 URL.createObjectURL（...）创建本地预览地址,lai
         语法-->
         <el-upload
-        class="avatar-uploader"
-        :show-file-list="false"
-        :auto-upload="false"
-        :on-change="onSelectFile"
+          class="avatar-uploader"
+          :show-file-list="false"
+          :auto-upload="false"
+          :on-change="onSelectFile"
         >
-    <img v-if="imgUrl" :src="imgUrl" class="avatar" />
-    <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
-  </el-upload>
-
+          <img
+            v-if="imgUrl"
+            :src="imgUrl"
+            class="avatar"
+          >
+          <el-icon
+            v-else
+            class="avatar-uploader-icon"
+          >
+            <Plus />
+          </el-icon>
+        </el-upload>
       </el-form-item>
-      <el-form-item label="文章内容" prop="content">
+      <el-form-item
+        label="文章内容"
+        prop="content"
+      >
         <div class="editor">
           <quill-editor
-          ref="editorRef"
-          v-model:content="formModel.content"
-          content-type="html"
-          theme="snow"></quill-editor>
+            ref="editorRef"
+            v-model:content="formModel.content"
+            content-type="html"
+            theme="snow"
+          />
         </div>
       </el-form-item>
       <el-form-item>
-        <el-button @click="onPublish('已发布')" type="primary">发布</el-button>
-        <el-button @click="onPublish('草稿')" type="info">草稿</el-button>
+        <el-button
+          type="primary"
+          @click="onPublish('已发布')"
+        >
+          发布
+        </el-button>
+        <el-button
+          type="info"
+          @click="onPublish('草稿')"
+        >
+          草稿
+        </el-button>
       </el-form-item>
     </el-form>
   </el-drawer>
 </template>
-
 <style lang="scss" scoped>
-
 .avatar-uploader {
   :deep() {
     .avatar {
@@ -192,7 +226,6 @@ ElMessage.success('修改成功')
     }
   }
 }
-
 .editor {
   width: 100%;
   :deep(.ql-editor) {

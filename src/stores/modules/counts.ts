@@ -1,14 +1,14 @@
-import { defineStore } from "pinia";
+import { defineStore } from 'pinia'
 import { ref } from 'vue'
-// 用户模块 token setToken removeToken
+
 export const usecountStore = defineStore('big-count', () => {
   const count = ref(100)
-  const add  = (n) => {
-    count.value  += n
+  const add = (n: number) => {
+    count.value += n
   }
 
   return {
     count,
-    add
+    add,
   }
 })
