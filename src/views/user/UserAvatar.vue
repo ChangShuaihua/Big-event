@@ -1,55 +1,71 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
-import { Plus } from '@element-plus/icons-vue'
-import { Upload } from '@element-plus/icons-vue'
+import { Plus, Upload } from '@element-plus/icons-vue'
+import type { UploadFile, UploadInstance } from 'element-plus'
 import { useUserStore } from '@/stores'
-import {userUpdateAvatarService} from '@/api/user'
+import { userUpdateAvatarService } from '@/api/user'
 import { ElMessage } from 'element-plus'
-// 基于store的数据，初始化imgUrl初始值
+
 const userStore = useUserStore()
-const imgUrl = ref(userStore.user.user_pic)
+const imgUrl = ref<string | undefined>(userStore.user.user_pic)
 
-const uploadRef = ref()
+const uploadRef = ref<UploadInstance>()
 
-const onSelectFile = (uploadfile) => {
-  // 基于FileReader 读取图片做预览
+const onSelectFile = (uploadfile: UploadFile) => {
+  if (!uploadfile.raw) return
   const reader = new FileReader()
   reader.readAsDataURL(uploadfile.raw)
   reader.onload = () => {
-    imgUrl.value = reader.result
-    console.log( reader.result)
+    imgUrl.value = reader.result as string
+    console.log(reader.result)
   }
 }
 
-const onupdateAvater = async() => {
-  // 发送请求
+const onupdateAvater = async () => {
+  if (!imgUrl.value) return
   await userUpdateAvatarService(imgUrl.value)
   await userStore.getUser()
   ElMessage.success('更新成功')
 }
-
 </script>
 <template>
-  <page-container  title="用户头像">
+  <page-container title="用户头像">
     <el-upload
-    class="avatar-uploader"
-    :show-file-list="false"
-    :auto-upload="false"
-    ref="uploadRef"
-    :on-change="onSelectFile"
+      ref="uploadRef"
+      class="avatar-uploader"
+      :show-file-list="false"
+      :auto-upload="false"
+      :on-change="onSelectFile"
     >
-    <img v-if="imgUrl" :src="imgUrl" class="avatar" />
-    <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
-  </el-upload>
+      <img
+        v-if="imgUrl"
+        :src="imgUrl"
+        class="avatar"
+      >
+      <el-icon
+        v-else
+        class="avatar-uploader-icon"
+      >
+        <Plus />
+      </el-icon>
+    </el-upload>
 
-  <br>
-  <el-button
-  type="primary"
-  @click="uploadRef.$el.querySelector('input').click()"
-  :icon="Plus"
-  >选择图像</el-button>
-  <el-button type="success" @click="onupdateAvater" :icon="Upload">上传头像</el-button>
-</page-container>
+    <br>
+    <el-button
+      type="primary"
+      :icon="Plus"
+      @click="(uploadRef?.$el as HTMLElement)?.querySelector('input')?.click()"
+    >
+      选择图像
+    </el-button>
+    <el-button
+      type="success"
+      :icon="Upload"
+      @click="onupdateAvater"
+    >
+      上传头像
+    </el-button>
+  </page-container>
 </template>
 
 

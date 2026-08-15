@@ -1,26 +1,23 @@
-<script setup>
-defineProps({
-  title: {
-    required: true,
-    type: String
-  }
-})
+<script setup lang="ts">
+defineProps<{
+  title: string
+}>()
 </script>
 
 
 <template>
-<el-card class="page-container">
-  <template #header>
-    <div class="header">
-      <span>{{ title }}</span>
-      <div class="extra">
-      <slot name="extra"></slot>
+  <el-card class="page-container">
+    <template #header>
+      <div class="header">
+        <span>{{ title }}</span>
+        <div class="extra">
+          <slot name="extra" />
+        </div>
       </div>
-    </div>
-  </template>
+    </template>
 
-<slot></slot>
-</el-card>
+    <slot />
+  </el-card>
 </template>
 
 <style scoped>

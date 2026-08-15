@@ -1,19 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { ElMessage } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import { ref } from 'vue'
-import{ artEditChannelService} from '@/api/article'
-import{artAddChannelService} from'@/api/article'
+import { artEditChannelService, artAddChannelService, type Channel } from '@/api/article'
+
 const dialogVisible = ref(false)
-// 组件对外暴漏一个方法open： 基于open 传来参数，区分添加还是编辑
-// open ({}) => 表单无需渲染, 说明是添加
-// open({id,cate_name,...}) => 表单需要渲染,说明是编辑
-// open 调用后可以打开弹窗
-const formRef = ref()
-const formModel = ref({
-  cate_name:'',
-  cate_alias:''
+const formRef = ref<FormInstance>()
+
+type ChannelForm = Partial<Channel> & { cate_name: string; cate_alias: string }
+
+const formModel = ref<ChannelForm>({
+  cate_name: '',
+  cate_alias: '',
 })
-const rules = {
+
+const rules: FormRules = {
     cate_name:[
       {required:true, message:'请输入分类名称',trigger:'blur' },
       {
@@ -32,21 +33,21 @@ const rules = {
   ]
 
 }
-const open = (row) =>{
-  console.log(row);
-  dialogVisible.value= true
-  formModel.value = { ...row }
-    console.log(formModel.value.cate_name);
-     //添加 =>重置了表单内容.编辑存储啦需要回显的数据
+const open = (row: Partial<Channel>) => {
+  console.log(row)
+  dialogVisible.value = true
+  formModel.value = { cate_name: '', cate_alias: '', ...row }
+  console.log(formModel.value.cate_name)
 }
 
 defineExpose({
   open
 })
 
-const emit = defineEmits(['success'])
-const onSubmit = async() =>{
-  await formRef.value.validate()
+const emit = defineEmits<{ success: [] }>()
+
+const onSubmit = async () => {
+  await formRef.value?.validate()
   const isEdit = formModel.value.id
   if(isEdit){
     await artEditChannelService(formModel.value)
@@ -60,32 +61,49 @@ const onSubmit = async() =>{
 }
 </script>
 <template>
-   <el-dialog
+  <el-dialog
     v-model="dialogVisible"
     :title="formModel.id ? '编辑分类' : '添加分类'"
     width="500"
   >
-<el-form
-ref="formRef"
-:model="formModel"
-:rules="rules"
-label-width="100px"
-style="padding-right: 30px;" >
-  <el-form-item label="分类名称" prop="cate_name">
-    <el-input v-model="formModel.cate_name" placeholder="请输入分类名称"></el-input>
-  </el-form-item>
-   <el-form-item label="分类别名" prop="cate_alias">
-    <el-input v-model="formModel.cate_alias" placeholder="请输入分类别名"></el-input>
-  </el-form-item>
-</el-form>
+    <el-form
+      ref="formRef"
+      :model="formModel"
+      :rules="rules"
+      label-width="100px"
+      style="padding-right: 30px;"
+    >
+      <el-form-item
+        label="分类名称"
+        prop="cate_name"
+      >
+        <el-input
+          v-model="formModel.cate_name"
+          placeholder="请输入分类名称"
+        />
+      </el-form-item>
+      <el-form-item
+        label="分类别名"
+        prop="cate_alias"
+      >
+        <el-input
+          v-model="formModel.cate_alias"
+          placeholder="请输入分类别名"
+        />
+      </el-form-item>
+    </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="onSubmit">
-       确认
+        <el-button @click="dialogVisible = false">
+          取消
+        </el-button>
+        <el-button
+          type="primary"
+          @click="onSubmit"
+        >
+          确认
         </el-button>
       </div>
     </template>
   </el-dialog>
-
 </template>
